@@ -1,0 +1,181 @@
+{
+  "entities": {
+    "PublicPaymentConfig": {
+      "title": "PublicPaymentConfig",
+      "description": "Public checkout display settings configured by the administrator",
+      "type": "object",
+      "properties": {
+        "businessName": { "type": "string", "maxLength": 120 },
+        "rashedBkashNumber": { "type": "string", "maxLength": 20 },
+        "verificationMode": { "type": "string", "enum": ["automatic", "manual"] },
+        "allowPreview50Pct": { "type": "boolean" },
+        "maxReceiptAgeHours": { "type": "number" },
+        "amountTolerance": { "type": "number" },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["businessName", "rashedBkashNumber", "verificationMode", "allowPreview50Pct", "maxReceiptAgeHours", "amountTolerance", "updatedAt"]
+    },
+    "OrderRecord": {
+      "title": "OrderRecord",
+      "description": "Student PDF purchase order and multi-engine payment verification record",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderRef": { "type": "string", "maxLength": 40 },
+        "studentUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentEmail": { "type": "string", "maxLength": 200 },
+        "productId": { "type": "string", "maxLength": 64 },
+        "pdfTitle": { "type": "string", "maxLength": 200 },
+        "actualPrice": { "type": "number" },
+        "submittedAmount": { "type": "number" },
+        "rashedBkashNumber": { "type": "string", "maxLength": 20 },
+        "senderNumber": { "type": "string", "maxLength": 20 },
+        "submittedTrxId": { "type": "string", "maxLength": 32 },
+        "submittedReference": { "type": "string", "maxLength": 64 },
+        "paymentStatus": {
+          "type": "string",
+          "enum": [
+            "ORDER_CREATED",
+            "AWAITING_PAYMENT",
+            "PAYMENT_SUBMITTED",
+            "ANALYSIS_PENDING",
+            "ANALYSIS_FAILED",
+            "AI_SCREENING_PASSED",
+            "MANUAL_REVIEW_REQUIRED",
+            "PAYMENT_CONFIRMED",
+            "PAYMENT_REJECTED"
+          ]
+        },
+        "accessStatus": {
+          "type": "string",
+          "enum": [
+            "ACCESS_NOT_GRANTED",
+            "PREVIEW_ACCESS_GRANTED",
+            "ACCESS_GRANTED",
+            "ACCESS_REVOKED"
+          ]
+        },
+        "combinedScore": { "type": "number" },
+        "riskLevel": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH"] },
+        "sha256Hash": { "type": "string", "maxLength": 128 },
+        "perceptualHash": { "type": "string", "maxLength": 64 },
+        "verificationSummaryBn": { "type": "string", "maxLength": 500 },
+        "criticalMismatches": { "type": "array" },
+        "missingFields": { "type": "array" },
+        "duplicateWarnings": { "type": "array" },
+        "providerErrors": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "orderId",
+        "orderRef",
+        "studentUid",
+        "productId",
+        "pdfTitle",
+        "actualPrice",
+        "submittedAmount",
+        "rashedBkashNumber",
+        "senderNumber",
+        "submittedTrxId",
+        "submittedReference",
+        "paymentStatus",
+        "accessStatus",
+        "combinedScore",
+        "riskLevel",
+        "sha256Hash",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PaymentFingerprint": {
+      "title": "PaymentFingerprint",
+      "description": "PII-free TrxID and screenshot hash deduplication lock entry",
+      "type": "object",
+      "properties": {
+        "kind": { "type": "string", "enum": ["trx", "sha256", "phash"] },
+        "value": { "type": "string", "maxLength": 128 },
+        "orderId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["kind", "value", "orderId", "createdAt"]
+    },
+    "PdfEntitlement": {
+      "title": "PdfEntitlement",
+      "description": "Per-student PDF access authorization record",
+      "type": "object",
+      "properties": {
+        "studentUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productId": { "type": "string", "maxLength": 64 },
+        "pdfTitle": { "type": "string", "maxLength": 200 },
+        "orderId": { "type": "string", "maxLength": 128 },
+        "orderRef": { "type": "string", "maxLength": 40 },
+        "accessStatus": {
+          "type": "string",
+          "enum": ["ACCESS_NOT_GRANTED", "PREVIEW_ACCESS_GRANTED", "ACCESS_GRANTED", "ACCESS_REVOKED"]
+        },
+        "grantedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentUid", "productId", "pdfTitle", "orderId", "orderRef", "accessStatus", "createdAt", "updatedAt"]
+    },
+    "StudentNotification": {
+      "title": "StudentNotification",
+      "description": "Student payment status and manual review notification entry",
+      "type": "object",
+      "properties": {
+        "studentUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderId": { "type": "string", "maxLength": 128 },
+        "orderRef": { "type": "string", "maxLength": 40 },
+        "type": { "type": "string", "enum": ["confirmed", "manual_review", "rejected", "access_update"] },
+        "titleBn": { "type": "string", "maxLength": 160 },
+        "messageBn": { "type": "string", "maxLength": 800 },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentUid", "orderId", "orderRef", "type", "titleBn", "messageBn", "read", "createdAt"]
+    },
+    "AdminAuditLog": {
+      "title": "AdminAuditLog",
+      "description": "Immutable admin action and verification mode switch audit log",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorEmail": { "type": "string", "maxLength": 200 },
+        "action": { "type": "string", "maxLength": 80 },
+        "targetOrderId": { "type": "string", "maxLength": 128 },
+        "details": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "actorEmail", "action", "details", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/config/{docId}": {
+      "schema": { "$ref": "#/entities/PublicPaymentConfig" },
+      "description": "Public checkout configuration readable by clients, writable only by admins"
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/OrderRecord" },
+      "description": "Student payment orders and verification results scoped to owner or admin"
+    },
+    "/paymentFingerprints/{fingerprintId}": {
+      "schema": { "$ref": "#/entities/PaymentFingerprint" },
+      "description": "PII-free deduplication lock records for TrxID and screenshot hashes"
+    },
+    "/entitlements/{entitlementId}": {
+      "schema": { "$ref": "#/entities/PdfEntitlement" },
+      "description": "PDF access entitlements scoped to owning student or admin"
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/StudentNotification" },
+      "description": "Student notification center messages scoped to studentUid"
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AdminAuditLog" },
+      "description": "Immutable administrative audit logs readable and creatable only by admins"
+    }
+  }
+}

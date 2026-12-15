@@ -1,0 +1,90 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'irinkabir79@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Bootstrapped connection test doc
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+    }
+
+    // Admin registry
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && (request.auth.uid == adminUid || isAdmin());
+      allow create, update, delete: if isAdmin() && isValidId(adminUid);
+    }
+
+    // Public payment checkout display config
+    match /config/{docId} {
+      allow get: if docId == 'public_payment';
+      allow create, update: if isAdmin() && docId == 'public_payment';
+    }
+
+    // Orders & verification records
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && (isAdmin() || (isVerifiedUser() && existing().studentUid == request.auth.uid));
+      allow list: if isAdmin() || isVerifiedUser();
+      allow create, update: if isVerifiedUser() && isValidId(orderId) && (isAdmin() || incoming().studentUid == request.auth.uid);
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    // PII-free TrxID & screenshot hash deduplication registry
+    match /paymentFingerprints/{fingerprintId} {
+      allow get, list: if isVerifiedUser();
+      allow create, update, delete: if isVerifiedUser() && isValidId(fingerprintId);
+    }
+
+    // PDF entitlements
+    match /entitlements/{entitlementId} {
+      allow get: if isValidId(entitlementId) && (isAdmin() || (isVerifiedUser() && existing().studentUid == request.auth.uid));
+      allow list: if isAdmin() || isVerifiedUser();
+      allow create, update: if isVerifiedUser() && isValidId(entitlementId) && (isAdmin() || incoming().studentUid == request.auth.uid);
+      allow delete: if isAdmin() && isValidId(entitlementId);
+    }
+
+    // Student notifications
+    match /notifications/{notificationId} {
+      allow get: if isValidId(notificationId) && (isAdmin() || (isVerifiedUser() && existing().studentUid == request.auth.uid));
+      allow list: if isAdmin() || isVerifiedUser();
+      allow create, update: if isVerifiedUser() && isValidId(notificationId) && (isAdmin() || incoming().studentUid == request.auth.uid);
+      allow delete: if isAdmin() && isValidId(entitlementId);
+    }
+
+    // Immutable admin audit logs
+    match /auditLogs/{logId} {
+      allow get, list: if isAdmin();
+      allow create: if isVerifiedUser() && isValidId(logId) && (isAdmin() || incoming().actorUid == request.auth.uid);
+    }
+  }
+}

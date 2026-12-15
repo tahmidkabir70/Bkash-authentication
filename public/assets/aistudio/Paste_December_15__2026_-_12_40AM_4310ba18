@@ -1,0 +1,934 @@
+RASHED ACADEMY — COMPLETE PAYMENT SYSTEM REBUILD
+
+MASTER IMPLEMENTATION PROMPT FOR GOOGLE AI STUDIO BUILD MODE
+
+You are working inside an existing Rashed Academy educational web application in Google AI Studio Build Mode.
+
+Your task is to completely rebuild and integrate the entire payment and PDF purchase system according to the specifications below.
+
+THIS IS A COMPLETE REBUILD, NOT A SMALL UPDATE.
+
+The existing project already contains code and some previously implemented functionality. You must inspect the entire existing project, understand its structure, and then replace, refactor, or rewrite all payment-related code and any dependent components necessary to implement this new architecture correctly.
+
+Do not simply append new code to the old implementation.
+
+Do not preserve outdated payment logic, obsolete OCR integrations, old verification rules, or conflicting database structures.
+
+The final result must be a complete, functional, integrated payment system—not a mockup, demonstration, or collection of disconnected code snippets.
+
+---
+
+1. IMPORTANT PROJECT CONTEXT
+
+The project is being developed entirely inside:
+
+Google AI Studio → Build Mode
+
+An existing Rashed Academy application has already been created there.
+
+The existing application does NOT yet have:
+
+- NVIDIA API integration.
+- NVIDIA API Secret.
+- OpenRouter API Key.
+- Puter.js SDK integration.
+- The newly designed three-AI verification architecture.
+- The newly designed three-stage OCR architecture.
+
+You must implement these integrations from scratch.
+
+Previously conducted testing
+
+Approximately 4.5 hours have already been spent testing payment verification scenarios in Google AI Studio.
+
+The tests included:
+
+1. Genuine bKash transaction screenshots with matching information.
+2. Incorrect Transaction IDs.
+3. Incorrect sender numbers.
+4. Form information that does not match the screenshot.
+5. Edited or AI-generated fake payment screenshots.
+6. Incorrect references.
+7. Screenshot layout inconsistencies.
+8. API errors and failed requests.
+
+The previously tested models correctly analyzed the test cases when their API requests succeeded. Some API requests occasionally failed.
+
+Important: Inspect the existing project and any available test code or test records before replacing anything. Preserve useful findings and recreate the previously tested scenarios in the new test suite.
+
+Do not claim that the system is fraud-proof based on these tests.
+
+---
+
+2. CORE PAYMENT METHOD
+
+Use manual bKash payments.
+
+Absolutely do not integrate:
+
+- bKash Payment Gateway.
+- bKash Checkout API.
+- bKash direct payment API.
+- Any paid payment gateway.
+
+The student sends money manually to Rashed Sir's bKash account.
+
+The system receives payment information and verifies it through the OCR, AI, SMS, and matching architecture described below.
+
+---
+
+3. STUDENT PURCHASE FLOW
+
+When a student selects a paid PDF:
+
+1. The student clicks Purchase.
+2. The backend creates a unique order.
+3. The actual product title and price must be retrieved from trusted server-side product data.
+4. The frontend must never be trusted to determine the final price.
+5. Generate a unique order reference, for example:
+
+RA-2026-8F29K7
+
+6. Save the order in the database.
+7. Display the payment instructions.
+
+The order reference should be suitable for entering into the bKash Reference field.
+
+Never treat the reference alone as proof of payment.
+
+---
+
+4. PAYMENT FORM — EXACT REQUIREMENTS
+
+The payment form must contain:
+
+- Selected PDF title (locked).
+- Actual PDF price (locked).
+- Rashed Sir's bKash number (locked).
+- Sender's bKash number.
+- Transaction ID (TrxID).
+- Payment amount.
+- bKash Reference.
+- Payment screenshot upload.
+
+Important: Remove Student Phone Number
+
+The previous Student Phone Number field must be completely removed from the payment form.
+
+Do not ask students to enter their phone number again as a separate payment-form field.
+
+Rashed Sir's bKash Number Field
+
+Instead, create a locked field displaying Rashed Sir's bKash number.
+
+Requirements:
+
+- The student cannot edit it.
+- A Copy button must appear at the extreme right of the field.
+- Clicking Copy copies the complete number.
+- Show a small copied-success message.
+- The actual number must be configured through the Admin Dashboard.
+- Do not hardcode a fake number.
+- If the number has not been configured, prevent payment submission and display a clear configuration error.
+
+Only authorized administrators may update this number.
+
+The sender's bKash number is a separate field and must remain available for verification.
+
+---
+
+5. PAYMENT SCREENSHOT UPLOAD
+
+Allow the student to upload a payment screenshot.
+
+Requirements:
+
+- Accept supported image formats.
+- Validate file type and file size on the backend.
+- Store the original screenshot securely.
+- Generate SHA-256 hash.
+- Generate perceptual hash for similarity analysis.
+- Detect duplicate uploads.
+- Never use perceptual hash alone to reject a payment.
+- Do not expose private screenshots through public storage URLs.
+- Only authorized admins and the verification backend may access the original image.
+
+Do not trust screenshot content as independent proof of actual payment.
+
+---
+
+6. SMS FORWARDER — bKash TRANSACTION SMS ONLY
+
+Implement an SMS forwarding system for Rashed Sir's own Android phone.
+
+The forwarder must process only genuine, relevant incoming bKash transaction notifications from the configured bKash SMS sender/source.
+
+Do not forward all SMS messages.
+
+Do not collect:
+
+- OTP messages.
+- PIN-related messages.
+- Passwords.
+- Personal conversations.
+- Unrelated financial notifications.
+- Other private messages.
+
+The forwarder should:
+
+1. Identify configured bKash transaction SMS messages.
+2. Extract relevant transaction fields.
+3. Send only the necessary transaction data to the secure backend over HTTPS.
+4. Authenticate the enrolled device.
+5. Include device identity and received timestamp.
+6. Deduplicate repeated SMS submissions.
+
+Extract available information:
+
+- Transaction ID.
+- Amount.
+- Sender number.
+- Receiver information, if available.
+- Reference.
+- Transaction type.
+- Transaction time.
+- Transaction status.
+
+SMS formats may differ. Implement configurable parsing rules and preserve the original message only when strictly necessary, securely and with appropriate consent.
+
+Never assume every message that appears to originate from a bKash sender is cryptographically authenticated.
+
+An enrolled device proves which device submitted the data; it does not prove that the SMS itself is an authentic bKash ledger record.
+
+If the SMS forwarder is offline, unauthenticated, or fails to receive a transaction notification, send the order to Manual Review.
+
+Do not automatically approve a payment merely because an SMS was forwarded.
+
+---
+
+7. OCR EXTRACTION — THREE-STAGE ARCHITECTURE
+
+Implement exactly these three OCR stages.
+
+OCR 1 — OCR.space Engine 2
+
+Primary OCR.
+
+- Process the original payment screenshot.
+- Extract all readable text.
+- Extract transaction-related fields.
+- Preserve the raw OCR response.
+- Record errors, response time, and status.
+
+OCR 2 — OCR.space Engine 3
+
+Secondary OCR.
+
+This must run after Engine 2.
+
+Its responsibility:
+
+- Independently inspect the original screenshot.
+- Compare its extraction with Engine 2.
+- Identify missing critical information.
+- Attempt to recover missing TrxID, amount, sender number, reference, and transaction time.
+- Identify conflicting readings.
+- Never silently overwrite an existing value.
+
+If both engines disagree, preserve both values and flag the disagreement.
+
+OCR 3 — Puter.js OCR
+
+Tertiary fallback.
+
+Add the following SDK to the application:
+
+<script src="https://js.puter.com/v2/"></script>Use the documented Puter.js OCR capability, such as:
+
+puter.ai.img2txt()
+
+Verify the current official API documentation before implementation.
+
+Do not invent undocumented function arguments.
+
+Use the original screenshot for fallback extraction.
+
+Puter.js is only attempted when the previous OCR stages fail or critical required fields remain unavailable.
+
+Important Puter.js billing requirement
+
+Puter.js may use a User-Pays model.
+
+Do not assume it provides unlimited free OCR.
+
+Investigate the actual OCR provider, account requirements, usage limits, and billing behavior.
+
+Do not silently charge students or require students to pay for OCR.
+
+If Puter.js requires an account, allowance, or payment that makes it unsuitable for this student-facing workflow:
+
+- Do not force students to authenticate.
+- Do not make paid usage mandatory.
+- Do not silently use a student's allowance.
+- Mark OCR as unavailable and route the order to Manual Review.
+- Keep the integration configurable so an approved backend arrangement can be added later.
+
+Never expose private provider credentials in frontend code.
+
+OCR output structure
+
+Normalize all OCR responses into one consistent structure:
+
+{
+"provider": "",
+"engine": "",
+"status": "",
+"trxId": null,
+"amount": null,
+"senderNumber": null,
+"receiverNumber": null,
+"reference": null,
+"transactionTime": null,
+"transactionType": null,
+"rawText": "",
+"missingFields": [],
+"conflicts": [],
+"error": null
+}
+
+Missing information must remain null.
+
+Never invent missing values.
+
+---
+
+8. THREE-AI VERIFICATION ARCHITECTURE
+
+Implement three independent vision-capable AI models.
+
+AI 1 — Google Gemini Vision
+
+Primary AI.
+
+Analyze the original screenshot and relevant order information.
+
+AI 2 — Groq Vision
+
+Secondary AI.
+
+Use a currently available image-capable model through Groq.
+
+Do not accidentally select a text-only model.
+
+AI 3 — NVIDIA Nemotron Vision
+
+Third AI.
+
+Use the NVIDIA vision-capable Nemotron model selected after checking current official availability and API documentation.
+
+NVIDIA API integration has NOT been added to the existing project.
+
+You must implement it from scratch.
+
+NVIDIA fallback discovery requirement
+
+If the NVIDIA model is unavailable, deprecated, unsupported, or repeatedly fails:
+
+1. Investigate alternative currently available vision-capable AI providers.
+2. Search for an option that genuinely supports image input.
+3. Prioritize free, sustainable API access.
+4. Check whether a credit card, billing account, or payment method is required.
+5. Check rate limits and request quotas.
+6. Check commercial-use conditions.
+7. Check data retention and privacy policies.
+8. Check whether the model can analyze transaction screenshots.
+9. Verify the API documentation and test the integration.
+
+If NVIDIA cannot be made operational, identify a compatible alternative and implement it as a configurable third-AI provider only if it satisfies the project's zero-budget and privacy requirements.
+
+Do not invent an API endpoint, model ID, free quota, or API capability.
+
+Do not silently subscribe to a paid plan.
+
+Do not introduce a provider that requires payment without my explicit approval.
+
+If no suitable replacement is available, preserve the provider interface and report the blocker. The system must switch to Manual Review rather than pretending that three AI analyses succeeded.
+
+AI independence
+
+Each AI must independently analyze the original screenshot.
+
+Do not allow AI 2 or AI 3 to simply copy AI 1's answer.
+
+Provide each model with the relevant order information and its own analysis instructions.
+
+Do not expose one model's conclusion to another model before its independent analysis.
+
+AI output
+
+All models must return structured JSON:
+
+{
+"provider": "",
+"model": "",
+"status": "",
+"trxId": null,
+"amount": null,
+"senderNumber": null,
+"receiverNumber": null,
+"reference": null,
+"transactionTime": null,
+"transactionType": null,
+"screenshotAuthenticityAssessment": "",
+"suspiciousIndicators": [],
+"missingFields": [],
+"reasoningSummary": "",
+"error": null
+}
+
+Validate JSON before using it.
+
+Invalid JSON, timeouts, missing critical fields, or failed model requests must never count as successful verification.
+
+Keep the raw response securely for audit purposes, subject to privacy and retention requirements.
+
+---
+
+9. OPENROUTER API KEY — ENVIRONMENT SECRET
+
+An OpenRouter API Key has NOT yet been added.
+
+Do not invent one.
+
+Do not place a placeholder key into production code.
+
+Request the key through Google AI Studio's Environment Secrets configuration.
+
+Use the environment variable:
+
+OPENROUTER_API_KEY
+
+Also request the NVIDIA API Key through Environment Secrets.
+
+Use the appropriate variable:
+
+NVIDIA_API_KEY
+
+Use secure server-side environment variables for:
+
+- GEMINI_API_KEY
+- GROQ_API_KEY
+- NVIDIA_API_KEY
+- OPENROUTER_API_KEY
+- OCR_SPACE_API_KEY
+- Other provider secrets if required.
+
+The exact variable names should be consistent throughout the project.
+
+Never expose secret values in:
+
+- HTML.
+- JavaScript delivered to the browser.
+- Public GitHub repositories.
+- Client-side configuration.
+- API responses.
+- Debug logs.
+
+OpenRouter requirement
+
+OpenRouter is an additional provider-discovery and integration option, not an automatically trusted source of free AI.
+
+Check the current model availability and pricing before using it.
+
+If selecting an OpenRouter model:
+
+- Confirm vision support.
+- Confirm its current free-tier conditions.
+- Confirm rate limits.
+- Confirm privacy and data policies.
+- Do not send real financial screenshots to models whose data policies are unsuitable.
+- Do not use a paid model without explicit approval.
+
+The OpenRouter key must be read from the Environment Secret, never hardcoded.
+
+---
+
+10. COMBINED AI VERIFICATION SCORE
+
+The three AI models must produce a combined verification result.
+
+The target threshold is:
+
+STRICTLY ABOVE 90%.
+
+A score of exactly 90% does not qualify for automatic approval.
+
+However, do not simply average three arbitrary confidence percentages.
+
+Implement a calibrated scoring system based on measurable verification evidence.
+
+Possible factors:
+
+- Exact TrxID agreement.
+- Exact amount agreement.
+- Sender number agreement.
+- Receiver number agreement.
+- Reference agreement.
+- Transaction timestamp consistency.
+- Screenshot/OCR consistency.
+- Independent AI agreement.
+- SMS transaction-data agreement.
+- Duplicate detection results.
+
+The backend must calculate the score using deterministic rules.
+
+AI-generated confidence values must not directly authorize payment.
+
+Critical mismatch override
+
+Regardless of the score, the following conditions prevent automatic approval:
+
+- TrxID mismatch.
+- Amount mismatch.
+- Order Reference mismatch.
+- Wrong receiver.
+- Duplicate TrxID.
+- Suspicious or contradictory SMS.
+- Missing mandatory evidence.
+- Failed AI analysis.
+- Invalid or inconsistent OCR results.
+- Unauthenticated SMS source.
+- Any unresolved critical disagreement.
+
+A 99% score must not override a critical mismatch.
+
+---
+
+11. AUTOMATIC AND MANUAL VERIFICATION MODES
+
+The Admin Dashboard must contain two modes.
+
+A. Automatic Mode
+
+When enabled:
+
+1. The system receives a payment submission.
+2. OCR extraction runs.
+3. All three AI models analyze the original screenshot independently.
+4. SMS transaction information is retrieved.
+5. The backend performs deterministic matching.
+6. Duplicate detection runs.
+7. Combined verification score is calculated.
+8. All mandatory conditions are evaluated.
+
+If the score is strictly above 90% AND every mandatory check passes, the system may automatically confirm payment and grant full PDF access.
+
+However, do not treat AI agreement or a forwarded SMS as conclusive proof of actual funds received.
+
+Automatic confirmation must be enabled only under a clearly documented risk policy, with reliable evidence of the received transaction and exact matching.
+
+If the system cannot establish sufficient evidence of receipt, it must route the payment to Manual Review.
+
+If any required provider fails, do not reduce the threshold or silently skip the missing verification source.
+
+B. Manual Mode
+
+When Manual Mode is enabled:
+
+- AI-based automatic confirmation must not occur.
+- The order must be presented in the Admin Verification Center.
+- The admin can inspect the screenshot.
+- The admin can compare OCR results.
+- The admin can inspect AI analysis results.
+- The admin can inspect forwarded SMS data.
+- The admin can check duplicate warnings.
+- The admin can confirm or reject the payment.
+
+Only authorized admins may confirm payment.
+
+Mode switching
+
+- Require admin confirmation before switching modes.
+- Record mode changes in an audit log.
+- Do not automatically approve previously pending orders after changing modes.
+- Preserve the verification history of every order.
+
+---
+
+12. MANUAL REVIEW STUDENT MESSAGE
+
+When the system cannot automatically confirm a payment, send the following message to the student's website notification center:
+
+"তোমার পেমেন্টের তথ্য জমা হয়েছে। আমাদের স্বয়ংক্রিয় যাচাই প্রক্রিয়ায় পেমেন্টটি নিশ্চিত করা সম্ভব হয়নি। তাই অর্ডারটি Admin-এর Manual Verification-এর জন্য পাঠানো হয়েছে। অনুগ্রহ করে অপেক্ষা করো। যাচাই সম্পন্ন হলে তোমাকে জানানো হবে।"
+
+Do not tell the student that payment was successful before confirmation.
+
+Do not tell the student that payment was rejected merely because an API failed.
+
+---
+
+13. ADMIN DASHBOARD — PAYMENT VERIFICATION CENTER
+
+Build a complete responsive Admin Payment Verification Center.
+
+Each order should show:
+
+- Order Reference.
+- Student account identifier.
+- PDF title.
+- Actual price.
+- Submitted amount.
+- Sender bKash number.
+- Rashed Sir's configured bKash number.
+- TrxID.
+- Screenshot preview.
+- SHA-256 hash.
+- Perceptual hash.
+- OCR Engine 2 results.
+- OCR Engine 3 results.
+- Puter.js OCR results, if executed.
+- Gemini result.
+- Groq result.
+- NVIDIA or replacement AI result.
+- Forwarded SMS information.
+- Combined score.
+- Missing fields.
+- Critical mismatches.
+- Duplicate warnings.
+- Provider errors.
+- Verification timeline.
+- Current payment status.
+
+Admin actions:
+
+- Confirm Payment.
+- Reject Payment.
+- Request Recheck.
+- Grant PDF Access.
+- Revoke PDF Access.
+- View Full Verification Details.
+
+Require confirmation before irreversible or sensitive admin actions.
+
+Every action must be logged with admin identity and timestamp.
+
+---
+
+14. PDF ACCESS CONTROL
+
+A student must never receive unrestricted access to a paid PDF before successful payment confirmation.
+
+Implement server-side authorization.
+
+After successful confirmation:
+
+1. Set payment status to PAYMENT_CONFIRMED.
+2. Grant the appropriate PDF entitlement.
+3. Add the purchased PDF to My PDFs.
+4. Allow the student to access the full PDF.
+5. Record the access grant.
+
+If payment is pending:
+
+- ACCESS_NOT_GRANTED by default.
+- An optional 50% preview may be enabled if configured by the admin.
+- Never return the complete PDF before authorization.
+
+Admin must be able to revoke access.
+
+Do not rely only on hiding a download button in the frontend.
+
+Protect the actual file-serving endpoint.
+
+Use short-lived authorized download access where supported.
+
+Understand that no web application can completely prevent screenshots or all forms of copying.
+
+---
+
+15. DATABASE DESIGN
+
+Inspect the existing database and migrate or replace outdated payment-related structures safely.
+
+Create a clear data model for:
+
+- Products/PDFs.
+- Orders.
+- Payment submissions.
+- OCR results.
+- AI analysis results.
+- Forwarded SMS transactions.
+- Transaction deduplication.
+- Payment verification.
+- PDF entitlements.
+- Admin settings.
+- Admin audit logs.
+- Provider configuration.
+
+Suggested payment states:
+
+ORDER_CREATED
+AWAITING_PAYMENT
+PAYMENT_SUBMITTED
+ANALYSIS_PENDING
+ANALYSIS_FAILED
+AI_SCREENING_PASSED
+MANUAL_REVIEW_REQUIRED
+PAYMENT_CONFIRMED
+PAYMENT_REJECTED
+
+Suggested access states:
+
+ACCESS_NOT_GRANTED
+PREVIEW_ACCESS_GRANTED
+ACCESS_GRANTED
+ACCESS_REVOKED
+
+Use atomic database transactions or equivalent concurrency protection for:
+
+- Duplicate TrxID prevention.
+- Payment confirmation.
+- Access grants.
+- Concurrent submissions.
+- Admin verification actions.
+
+A single TrxID must never confirm multiple orders.
+
+Preserve raw analysis results and audit history according to a defined retention policy.
+
+---
+
+16. SECURITY REQUIREMENTS
+
+Implement:
+
+- Backend-only API keys.
+- Server-side price validation.
+- Server-side order validation.
+- Authentication and authorization.
+- Admin role verification.
+- Secure screenshot storage.
+- File type and size validation.
+- Rate limiting.
+- Duplicate TrxID detection.
+- Atomic payment confirmation.
+- Input validation and sanitization.
+- Secure error handling.
+- Audit logs.
+- HTTPS for SMS forwarding.
+- Device authentication.
+- Data minimization.
+- Privacy-conscious retention.
+
+Never trust:
+
+- Student-submitted prices.
+- AI confidence alone.
+- OCR confidence alone.
+- Screenshot appearance alone.
+- Client-side payment status.
+- Unauthenticated SMS submissions.
+
+Do not send sensitive screenshots to providers until their privacy, retention, and training policies have been checked.
+
+If a provider cannot meet the privacy requirements, disable it for real payment data and route affected orders to Manual Review.
+
+---
+
+17. PROVIDER FAILURE HANDLING
+
+Every external API call must have:
+
+- Timeout handling.
+- Retry policy with sensible limits.
+- Rate-limit handling.
+- Invalid response handling.
+- Structured error logging.
+- Provider health tracking.
+
+Never retry indefinitely.
+
+Never create fake successful results when an API fails.
+
+If OCR or AI providers are unavailable:
+
+- Preserve completed results.
+- Mark failed providers accurately.
+- Do not count failed providers as successful.
+- Do not reduce verification requirements.
+- Route uncertain payments to Manual Review.
+
+The system must remain usable even if NVIDIA, Groq, Gemini, OCR.space, Puter.js, or OpenRouter is temporarily unavailable.
+
+---
+
+18. TESTING REQUIREMENTS
+
+Recreate the previously tested 4.5-hour test scenarios.
+
+Test at least:
+
+1. Genuine screenshot with all fields matching.
+2. Wrong TrxID.
+3. Wrong sender number.
+4. Wrong amount.
+5. Wrong reference.
+6. Duplicate TrxID.
+7. Different screenshot with the same amount.
+8. Edited screenshot.
+9. AI-generated fake screenshot.
+10. OCR Engine 2 failure.
+11. OCR Engine 3 missing critical information.
+12. Puter.js OCR unavailable.
+13. Gemini failure.
+14. Groq failure.
+15. NVIDIA failure.
+16. All three AI models disagree.
+17. SMS Forwarder offline.
+18. SMS from an unregistered device.
+19. Missing SMS transaction.
+20. Invalid JSON.
+21. API timeout.
+22. Rate limit exceeded.
+23. Concurrent duplicate payment submissions.
+24. Unauthorized PDF access.
+25. Admin switches verification mode.
+
+Use synthetic or appropriately redacted data for tests.
+
+Do not upload real financial screenshots to unverified providers.
+
+A successful test run does not prove fraud-proof operation.
+
+---
+
+19. DEVELOPMENT AND IMPLEMENTATION RULES
+
+This project is being built inside Google AI Studio Build Mode.
+
+You must work with the existing project environment and its supported stack.
+
+Before implementation:
+
+1. Inspect the existing files.
+2. Identify the existing framework and backend.
+3. Identify the current database.
+4. Identify the existing authentication system.
+5. Identify existing PDF storage and access mechanisms.
+6. Identify outdated payment components.
+7. Identify existing API integrations.
+8. Identify reusable components.
+
+Then rebuild the complete payment system.
+
+Do not unnecessarily destroy unrelated educational features.
+
+Do not invent a different project architecture without a clear technical reason.
+
+Use the existing Firebase/Vercel infrastructure where compatible with the current project.
+
+If a required backend function or environment configuration is missing, implement it properly.
+
+Do not leave important functionality as TODO comments.
+
+Do not use fake API responses in production code.
+
+Do not claim that an integration works until it has actually been tested.
+
+All API integrations must be implemented and connected to the actual backend.
+
+The UI must be mobile-first and responsive.
+
+The Admin Dashboard must work on Android mobile screens.
+
+---
+
+20. ENVIRONMENT SECRETS CHECKLIST
+
+Before final testing, identify which secrets are missing.
+
+Expected variables may include:
+
+GEMINI_API_KEY
+GROQ_API_KEY
+NVIDIA_API_KEY
+OPENROUTER_API_KEY
+OCR_SPACE_API_KEY
+
+Other required secrets should be identified from the actual existing project.
+
+Ask me to add missing secrets through the Google AI Studio Environment Secrets interface.
+
+Never ask me to paste private API keys into public frontend code or GitHub.
+
+Never print secret values in logs.
+
+Do not fabricate API keys.
+
+Do not mark an integration as configured until a real authenticated test succeeds.
+
+---
+
+21. FINAL ACCEPTANCE CRITERIA
+
+The project is complete only when:
+
+- Old conflicting payment logic has been replaced.
+- Student Phone Number field has been removed.
+- Locked Rashed Sir bKash number field has been implemented.
+- Copy button works.
+- Sender bKash number remains available.
+- Payment form works.
+- Unique Order Reference works.
+- OCR.space Engine 2 works.
+- OCR.space Engine 3 works.
+- Puter.js OCR is integrated with safe billing behavior.
+- Gemini Vision works.
+- Groq Vision works.
+- NVIDIA Vision works, or a verified and approved replacement is configured.
+- OpenRouter integration is configured only where appropriate.
+- Environment Secrets are handled securely.
+- SMS Forwarder processes only relevant bKash transaction notifications.
+- Matching Engine works.
+- Combined verification scoring works.
+- Critical mismatches block automatic confirmation.
+- Automatic Mode works according to strict rules.
+- Manual Mode works.
+- Student notifications work.
+- Admin Verification Center works.
+- PDF access control works.
+- Duplicate transaction prevention works.
+- Audit logging works.
+- All important failure cases route safely to Manual Review.
+- The application has been tested on mobile.
+
+---
+
+22. FINAL INSTRUCTION
+
+Do not merely explain how to build this system.
+
+ACTUALLY IMPLEMENT IT IN THE EXISTING GOOGLE AI STUDIO BUILD PROJECT.
+
+Inspect the current codebase, replace outdated payment-related code, create all required components, implement the backend logic, connect the OCR providers, connect the three AI providers, implement SMS forwarding integration, create the Admin Verification Center, and implement secure PDF access.
+
+If a provider cannot be integrated because of missing credentials, unavailable free access, unsupported capabilities, or privacy restrictions, report the exact blocker and continue implementing every other working component.
+
+Never pretend an unavailable integration is functional.
+
+Do not silently introduce paid services.
+
+Do not lower security requirements to make the demo pass.
+
+At the end, provide:
+
+1. A summary of all files created, modified, and removed.
+2. The complete list of required Environment Secrets.
+3. The integrations that have actually been tested.
+4. The integrations still awaiting credentials or approval.
+5. Database migration instructions.
+6. SMS Forwarder setup instructions.
+7. A test report covering all acceptance scenarios.
+8. Any remaining limitations.
+
+Build the complete Rashed Academy payment system according to this specification, replacing the old payment implementation rather than layering incompatible code on top of it.

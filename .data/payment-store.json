@@ -1,0 +1,17 @@
+{
+  "config": {
+    "businessName": "Rashed Academy",
+    "rashedBkashNumber": "",
+    "verificationMode": "automatic",
+    "allowPreview50Pct": true,
+    "maxReceiptAgeHours": 24,
+    "amountTolerance": 0,
+    "updatedBy": "system",
+    "updatedAt": "2026-12-14T19:03:21.301Z"
+  },
+  "drafts": {},
+  "orders": {},
+  "screenshotMeta": {},
+  "notifications": [],
+  "auditLogs": []
+}
